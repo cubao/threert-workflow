@@ -1,22 +1,31 @@
-import { RectAreaLight, SkyColor } from '@threert/scene';
+import { LatheGeometry, RectAreaLight, SkyColor } from '@threert/scene';
 import { rangefinder } from '../assets/camera.ts';
-import { box, paint, type XYZ } from '../assets/shapes.ts';
+import { place, paint, type XYZ } from '../assets/shapes.ts';
 import { shot, smooth } from './shot.ts';
 
 export default shot('camera', (scene, camera) => {
   const { body, lens } = rangefinder();
   scene.add(body);
-  box(scene, paint(0xffbc75, 0.76), [80, 0.2, 80], [0, -0.101, 0]);
-  scene.environment = new SkyColor(0xfff5e4, 115);
+  // The sweep curls up behind the product throughout the camera arc.
+  const sweep = [{ x: 0, y: 0 }];
+  for (let i = 0; i <= 16; i++) {
+    const a = Math.PI / 2 * i / 16;
+    sweep.push({ x: 5 + 3 * Math.sin(a), y: 3 - 3 * Math.cos(a) });
+  }
+  sweep.push({ x: 8, y: 14 });
+  place(scene, new LatheGeometry(sweep.reverse(), 96), paint(0xffc58b, 0.8), [0, 0, 0]);
+  scene.environment = new SkyColor(0xfff5e4, 270);
   function bank(pos: XYZ, width: number, height: number, intensity: number) {
     const light = new RectAreaLight(0xffffff, intensity, width, height);
+    light.card = false;
     light.position.set(...pos);
     light.lookAt(0, 1, 0);
     scene.add(light);
   }
   bank([-3.5, 5.3, 4], 3.2, 4, 2300);
   bank([4, 4.8, -3], 2, 4, 2850);
-  camera.setManualExposure(9.2);
+  bank([2.2, 5.4, 5.6], 1.4, 2.4, 2300);
+  camera.setManualExposure(8.65);
   camera.fov = 27;
 
   return p => {

@@ -27,7 +27,7 @@ export function rangefinder() {
   const black = paint(0x071322, 0.23, 0.38);
   const silver = paint(0xdde4e2, 0.24, 0.84);
   const orange = paint(0xff4c19, 0.29);
-  const glass = paint(0x173552, 0.09, 0.7);
+  const glass = paint(0x3571a0, 0.14, 0.58);
 
   box(body, enamel, [3.64, 2.22, 1.03], [0, 1.11, 0], 0.2);
   box(body, leather, [3.67, 1.49, 1.06], [0, 0.955, 0], 0.15);
@@ -70,8 +70,12 @@ export function rangefinder() {
   for (const r of [0.535, 0.57, 0.691]) {
     place(lens, new TorusGeometry(r, 0.013, 8, 72), graphite, [0, 0, 0.682]);
   }
-  oval(lens, glass, [0.51, 0.51, 0.097], [0, 0, 0.676]);
-  oval(lens, black, [0.322, 0.322, 0.058], [0, 0, 0.727]);
+  oval(lens, glass, [0.51, 0.51, 0.149], [0, 0, 0.676]);
+  oval(lens, black, [0.294, 0.294, 0.072], [0, 0, 0.768]);
   box(lens, orange, [0.067, 0.091, 0.02], [0, 0.628, 0.687], 0.009);
+  // Enamel registration stripes and the front meter.
+  for (let i = 0; i < 3; i++) {
+    box(body, [orange, enamel, silver][i], [0.28 - 0.05 * i, 0.047, 0.018], [1.414, 1.37 - i * 0.086, 0.535]);
+  }
   return { body, lens };
 }

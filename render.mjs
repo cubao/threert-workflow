@@ -36,7 +36,7 @@ async function run() {
   const presets = join(engine, 'presets');
   const bundle = join(root, '.cache/shot.js');
   await bundleGame(join(root, 'shots', name + '.ts'), bundle);
-  const stats = JSON.parse(output(renderer, 'stats', bundle, '--presets', presets, '--assets', root));
+  const stats = JSON.parse(output(renderer, 'stats', bundle, '--seed', '42', '--presets', presets, '--assets', root));
   console.log(name, stats);
   if (!stats.triangles || !stats.info.frame) throw Error('Missing geometry or frame script');
   if (stats.objects > 2000 || stats.triangles > 1e6 || stats.instances > 10000)
