@@ -1,13 +1,13 @@
 import { BoxGeometry, CylinderGeometry, InstancedMesh, Matrix4 } from '@threert/scene';
-import { beacon, chalk, cottage, daylight, grass, pines, rock, stone, timber, tug } from '../assets/coast.ts';
+import { beacon, chalk, tile, cottage, daylight, grass, pines, rock, stone, timber, tug } from '../assets/coast.ts';
 import { box, drum, paint, place } from '../assets/shapes.ts';
 import { shot, smooth } from './shot.ts';
 
 export default shot('harbor', (scene, camera) => {
   daylight(scene);
   camera.setManualExposure(14.25);
-  camera.fov = 25;
-  box(scene, paint(0x09869a, 0.26), [180, 0.2, 180], [0, -0.1, 0]);
+  camera.fov = 27;
+  box(scene, paint(0x09869a, 0.26), [560, 0.2, 560], [0, -0.1, 0]);
   const glints = new InstancedMesh(new BoxGeometry(), paint(0x71d9d3, 0.2), 260);
   for (let i = 0; i < glints.count; i++) {
     const x = Math.sin(73 * i) * 11, z = Math.sin(31 * i) * 10 - 4;
@@ -37,13 +37,25 @@ export default shot('harbor', (scene, camera) => {
     box(scene, timber, [0.87, 0.126, 0.14], [0.33, 0.789, 1.35 + i * 0.15]);
     if (i % 4 === 1) for (const x of [-0.105, 0.765]) drum(scene, chalk, 0.062, 1.02, [x, 0.51, 1.35 + i * 0.15]);
   }
+  // A rocky outcrop on a second depth plane, beyond the ferry lane.
+  for (let i = 0; i < 11; i++) {
+    const stonelet = place(scene, rock, stone, [4.51 + Math.sin(i * 8) * 1.2, 0.05, -5.4 + 0.62 * Math.cos(i)]);
+    stonelet.scale.set(0.84, 0.71 + 0.27 * Math.sin(i), 0.9);
+    stonelet.rotation.y = i;
+  }
+  pines(scene, [[4.2, 0.38, -5.49, 1.55], [4.92, 0.44, -5.68, 2.05], [5.41, 0.41, -5.2, 1.23]]);
+  for (const [x, z] of [[-4.84, 2.38], [-3.37, 3.53], [4.92, 1.09]]) {
+    drum(scene, tile, 0.185, 0.23, [x, 0.1, z]);
+    drum(scene, chalk, 0.147, 0.16, [x, 0.28, z]);
+    drum(scene, tile, 0.095, 0.13, [x, 0.405, z]);
+  }
   const boat = tug();
   scene.add(boat);
   return p => {
     const u = smooth(p);
-    camera.position.set(-3.1 + 7.5 * u, 7.4 - 1.4 * u, 16.2);
-    camera.lookAt(-0.13 - u * 0.52, 2.19, 0.27);
-    boat.position.set(5.26 - 4.47 * p, 0.035 + 0.029 * Math.sin(19 * p), 3.89);
+    camera.position.set(-3.1 + 7.5 * u, 7.65 - 0.4 * u, 17.5);
+    camera.lookAt(-0.15 - u * 0.25, 1.94, 0.54);
+    boat.position.set(3.18 - 2.68 * p, 0.035 + 0.029 * Math.sin(19 * p), 3.89);
     boat.rotation.z = 0.04 * Math.sin(19 * p + 1.2);
     glints.position.x = -p * 0.6;
   };
