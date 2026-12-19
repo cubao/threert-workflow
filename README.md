@@ -32,6 +32,8 @@ npm run review
 
 安装脚本优先从同级 `../ThreeRT` 克隆，否则从 [上游](https://github.com/meshy-dev/ThreeRT) 克隆。它在 `.cache/ThreeRT` 里检出[固定提交](tools/engine.mjs)，按上游锁文件安装并编译。全部示例都使用程序化资产。无需下载上游素材包，也不需要 ThreeRT-research 或 pyframes。场景是可信可执行代码。
 
+**只在另一台机器上渲染**时，可以在开发机用 [cargo-portable 交叉编译和打包](docs/portable.md)。例如准备好对应工具链后运行 `npm run portable -- linux-x64`，把 `out/portable/` 下的压缩包和校验文件带到目标机。包内有原生渲染器、预设和三个编好的镜头，运行它们无需 Rust 或 Node。各平台的出图验证范围见链接中的实测表。
+
 ## 从意见到改稿
 
 1. **定位画面**。选镜头和版本，空格播放，左右键逐帧。播放时显示 MP4，暂停后读取该帧原生 PNG。时码依次为分、秒、帧，首帧为 0。
