@@ -32,6 +32,8 @@ npm run portable -- windows-arm64
 
 构建采用 `--locked --release --audit`，关闭 LTO，默认 6 个构建任务，按需设置 `CARGO_BUILD_JOBS`。交叉编译缓存放在 `.cache/portable/target`，不替换日常渲染器。重复打包会更新 `out/portable/` 下同名的 `.tar.gz` 和 `.sha256`。包内 `manifest.json` 记录引擎提交、工具版本、目标、审计结果、渲染器与镜头 SHA-256。
 
+在开发机运行 `npm run test:portable` 会复验 `out/portable/` 下已生成的归档，检查包名与目标、校验和、引擎版本、预设和许可，还会用当前源码重打三个镜头，逐个对照哈希。仅用于自己构建的可信归档。它不运行外平台二进制，目标机验收仍需单独做。
+
 如果下载头文件包超时，可按[离线缓存说明](https://github.com/messense/cargo-portable/blob/aad3682499cb0b8c8916e1f13f222cd2c691872e/docs/guides/offline-and-cache.md)预热缓存。本次 Windows x64 已缓存 rust-mingw，另将日志中官方发布页的 `cross-sysroot-data-0.17.1-3-windows.tar.xz` 原名放进 `.cache/portable/data/`，再运行以下命令。工具会校验固定的 SHA-256。
 
 ```sh
@@ -65,12 +67,14 @@ cd threert-macos
 | 包名后缀 | cargo-portable 目标 | 编译与静态审计 | 解压后的运行情况 |
 | --- | --- | --- | --- |
 | linux-x64 | `x86_64-unknown-linux-gnu.2.28` | ELF 通过，最低 glibc 符号版本 2.27 | 三个镜头 stats 通过。QEMU 软件 Vulkan 渲出第 38 帧 |
-| linux-arm64 | `aarch64-unknown-linux-gnu.2.28` | 待验 | 待验 |
+| linux-arm64 | `aarch64-unknown-linux-gnu.2.28` | ELF 通过，最低 glibc 符号版本 2.27 | 三个镜头 stats 通过。软件 Vulkan 按试片参数渲出第 38 帧 |
 | windows-x64 | `x86_64-pc-windows-gnu` | PE 通过，MSVCRT | 待验 |
 | windows-arm64 | `aarch64-pc-windows-gnullvm` | 待验 | 待验 |
 | macos | `universal2-apple-darwin.13.0` | 待验 | 待验 |
 
 Linux 测试在 OrbStack 的 Debian 13 容器内断网进行。只挂载解压目录和空的输出目录。Vulkan 来自容器内的 Mesa 25.0.7，`info` 显示 llvmpipe、CPU。没有在 glibc 2.28 老系统或 Linux 独显真机上测试。
+
+两种 Linux 目标的 camera、harbor、valley 分别报告 27,684、26,798、87,454 个三角形。ARM64 包按上文参数出图，与原 Metal 试片 `draft-abdb7cc89d32` 第 38 帧对照。逐像素比较解码后的 RGB，三个通道的平均绝对误差为 0.0042，通道范围为 0 到 255。
 
 在 M3 的默认 amd64 转译环境下，x64 包能加载场景和枚举设备，出图时发生段错误，单独设置 `THREERT_HWRT=0` 仍会复现。换用 QEMU 10.0.13 的用户态模拟后，同一份 x64 二进制成功生成可解码的 PNG。下列命令需要环境已有 `qemu-x86_64`、x64 系统库和软件 Vulkan。使用 160 × 90、1 spp 缩短模拟测试耗时，只检查构图与输出。
 

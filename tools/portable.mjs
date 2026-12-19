@@ -4,16 +4,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync,
 import { delimiter, join } from 'node:path';
 import { bundleGame } from '../.cache/ThreeRT/tools/bundle-game.ts';
 import { fps, seconds } from '../shots/cuts.ts';
-import { checkEngine, engine, revision, root } from './engine.mjs';
+import { checkEngine, engine, portableTargets as targets, revision, root } from './engine.mjs';
 import { hash, saveJSON } from './media.mjs';
 
-const targets = {
-  'linux-x64': 'x86_64-unknown-linux-gnu.2.28',
-  'linux-arm64': 'aarch64-unknown-linux-gnu.2.28',
-  'windows-x64': 'x86_64-pc-windows-gnu',
-  'windows-arm64': 'aarch64-pc-windows-gnullvm',
-  'macos': 'universal2-apple-darwin.13.0',
-};
 const [name, extra] = process.argv.slice(2);
 if (!Object.hasOwn(targets, name) || extra !== undefined)
   throw Error('Choose one target: ' + Object.keys(targets).join(' | '));
