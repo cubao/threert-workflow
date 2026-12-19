@@ -16,3 +16,13 @@ node tools/doctor.mjs
 ## 思路来源
 
 [创作复盘](https://x.com/Khazix0918/status/2133770464149623120) 提醒我们尽早用真实画面和工程统计发现问题。[讨论](https://x.com/i/grok/share/bGVnYWN5_c121adf6-328a-4c86-b973-312b24b113a7) 提出了无头渲染和浏览器调试的需求。沿用 pyframes 的绝对帧时钟、接触表与导出记录思路。ThreeRT-research、pyframes 都只作参考。
+
+## 浏览器看机位
+
+```sh
+npm run typecheck
+node tools/web.mjs camera            # 浏览器打开打印出的本机地址，Ctrl-C 停止
+node tools/web.mjs camera --check    # Chrome 无头跑 120 帧，输出 out/web/camera.png
+```
+
+Play 跟随编排的镜头，Orbit 在起始姿态自由环绕。修改源码后重新运行。这里用上游 three.js WebGL 适配器，控制台会报告丢失的效果，例如矩形灯阴影。Chrome 在非默认位置时用 `CHROME` 指定可执行文件。原生渲染不依赖 Chrome。

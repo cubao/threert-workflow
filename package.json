@@ -1,0 +1,10 @@
+{
+  "name": "threert-workflow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node tools/setup.mjs",
+    "doctor": "node tools/doctor.mjs",
+    "typecheck": "node .cache/ThreeRT/node_modules/typescript/bin/tsc -p tsconfig.json"
+  }
+}

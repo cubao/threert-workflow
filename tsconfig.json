@@ -1,0 +1,10 @@
+{
+  "extends": "./.cache/ThreeRT/tsconfig.base.json",
+  "compilerOptions": {
+    "typeRoots": ["./.cache/ThreeRT/node_modules/@types"],
+    "types": ["node"],
+    "paths": { "@threert/*": ["./.cache/ThreeRT/packages/*/src/index.ts"] },
+    "resolveJsonModule": true
+  },
+  "include": ["assets/**/*.ts", "shots/**/*.ts"]
+}
