@@ -7,6 +7,21 @@ import { seconds } from '../shots/cuts.ts';
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 export const reviews = join(root, 'reviews');
 
+// Feedback should still be discoverable after clearing the render cache.
+export function inbox(folder = reviews) {
+  if (!existsSync(folder)) return [];
+  const pending = [];
+  for (const dir of readdirSync(folder, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    for (const file of readdirSync(join(folder, dir.name))) {
+      if (!/^(draft|final|still)-[a-f0-9]{12}\.json$/.test(file)) continue;
+      const { shot, version, fps, rounds } = read(join(folder, dir.name, file));
+      for (const round of rounds) if (!round.result) pending.push({ shot, version, fps, ...round });
+    }
+  }
+  return pending.sort((a, b) => a.sent.localeCompare(b.sent));
+}
+
 export function catalog() {
   const versions = [];
   for (const name of Object.keys(seconds)) {

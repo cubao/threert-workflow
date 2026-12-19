@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from './tools/engine.mjs';
-import { catalog, record } from './review/store.mjs';
+import { catalog, inbox, record } from './review/store.mjs';
 
 const mime = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', mp4: 'video/mp4', png: 'image/png' };
 
@@ -81,12 +81,10 @@ export function reviewServer(folder) {
 
 if (import.meta.main) {
   const [cmd, name, from, number, to, text] = process.argv.slice(2);
-  const versions = catalog();
   if (cmd === 'inbox') {
-    const pending = versions.flatMap(v => record(v).rounds.filter(r => !r.result)
-      .map(round => ({ shot: v.name, version: v.id, fps: v.fps, ...round })));
-    console.log(JSON.stringify(pending, null, 2));
+    console.log(JSON.stringify(inbox(), null, 2));
   } else if (cmd === 'resolve') {
+    const versions = catalog();
     const v = versions.find(v => v.name === name && v.id === from);
     if (!v || !versions.some(v => v.name === name && v.id === to && to !== from))
       throw Error('Usage: node review.mjs resolve <shot> <from-id> <round> <to-id> <summary>');

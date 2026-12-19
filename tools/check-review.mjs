@@ -38,6 +38,10 @@ try {
   await p.locator('#split input').focus();
   await p.keyboard.press('ArrowLeft');
   assert.equal(await p.inputValue('#split input'), '49');
+  await p.reload();
+  await p.waitForSelector('#before');
+  assert.equal(await p.inputValue('#split input'), '49');
+  assert.equal(await p.inputValue('#compare'), final.id);
   await p.selectOption('#compare', '');
   await p.click('#approve');
   await p.waitForSelector('#export');

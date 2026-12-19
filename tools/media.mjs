@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { output } from './engine.mjs';
-import pngjs from '../.cache/ThreeRT/node_modules/pngjs/lib/png.js';
+import { createRequire } from 'node:module';
+
+const engineRequire = createRequire(new URL('../.cache/ThreeRT/package.json', import.meta.url));
 
 export const hash = data => createHash('sha256').update(data).digest('hex');
 export const frames = n => Array.from({ length: n }, (_, i) => i);
@@ -15,7 +17,8 @@ export function saveJSON(path, data) {
 }
 
 export function pixels(file, { width, height }) {
-  const png = pngjs.PNG.sync.read(readFileSync(file));
+  const { PNG } = engineRequire('pngjs');
+  const png = PNG.sync.read(readFileSync(file));
   if (png.width !== width || png.height !== height) throw Error('Wrong dimensions: ' + file);
   const { data } = png;
   let lo = 255, hi = 0, sum = 0;
@@ -32,12 +35,13 @@ export function pixels(file, { width, height }) {
 const ffmpeg = (...args) => output('ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', ...args);
 
 export function sheet(dir, count) {
+  const { PNG } = engineRequire('pngjs');
   const images = keyframes(count).map(i => readFileSync(join(dir, 'frames', filename(i))));
   // Use exactly the same indices for a sparse board and a complete movie.
-  const png = new pngjs.PNG({ width: 3 * 480 + 16, height: 2 * 270 + 8 });
+  const png = new PNG({ width: 3 * 480 + 16, height: 2 * 270 + 8 });
   png.data.fill(255);
   images.forEach((data, i) => {
-    const src = pngjs.PNG.sync.read(data);
+    const src = PNG.sync.read(data);
     const scale = src.width / 480;
     for (let y = 0; y < 270; y++) {
       for (let x = 0; x < 480; x++) {
@@ -47,7 +51,7 @@ export function sheet(dir, count) {
       }
     }
   });
-  writeFileSync(join(dir, 'board.png'), pngjs.PNG.sync.write(png));
+  writeFileSync(join(dir, 'board.png'), PNG.sync.write(png));
 }
 
 export function encode(dir, spec) {

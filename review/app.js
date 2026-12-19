@@ -32,6 +32,12 @@ async function load() {
   const shot = params.get('shot');
   const v = versions.find(v => v.id === params.get('v')) ?? versions.find(v => v.name === shot) ?? versions[0];
   select(v, Number(params.get('f')) || 0);
+  $('#compare').value = params.get('compare') || '';
+  if ($('#compare').value) {
+    $('#split input').value = params.get('split') ?? '50';
+    $('#compare').dispatchEvent(new Event('change'));
+    divide();
+  } else $('#compare').value = '';
 }
 
 function select(v, index = 0) {
@@ -93,7 +99,15 @@ function seek(i) {
   $('#current').src = image(active, frame);
   if (compare) $('#before').src = image(compare, frame);
   draw();
+  permalink();
+}
+
+function permalink() {
   const params = new URLSearchParams({ shot: active.name, v: active.id, f: frame });
+  if (compare) {
+    params.set('compare', compare.id);
+    params.set('split', $('#split input').value);
+  }
   history.replaceState(null, '', '?' + params);
 }
 
@@ -131,7 +145,7 @@ function divide() {
   $('#before').style.clipPath = 'inset(0 ' + (100 - x) + '% 0 0)';
   $('#divider').style.left = x + '%';
 }
-$('#split input').oninput = divide;
+$('#split input').oninput = () => { divide(); permalink(); };
 divide();
 
 document.onkeydown = event => {
@@ -261,7 +275,8 @@ function discussion() {
     add(threads, 'strong', '第 ' + r.number + ' 轮 · ' + (r.result ? '已回传' : '已提交'));
     r.notes.forEach(n => showNote(n));
     const v = versions.find(v => v.id === r.result?.version);
-    if (v) add(threads, 'button', '查看新版 · ' + r.result.summary, () => select(v, r.notes[0].frame)).className = 'receipt';
+    if (v) add(threads, 'button', '查看新版 · ' + r.result.summary, () =>
+      select(v, r.notes.some(n => n.frame === frame) ? frame : r.notes[0].frame)).className = 'receipt';
   }
 }
 $('#message').onfocus = () => { if (!video.paused) seek(frame); };
