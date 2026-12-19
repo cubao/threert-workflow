@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>审片室 · ThreeRT</title>
+<link rel="stylesheet" href="/style.css">
+<header>
+  <div class="brand"><i></i>ThreeRT <span>审片室</span></div>
+  <nav id="shots" aria-label="镜头"></nav>
+  <button id="refresh" title="重新载入版本与批注">↻ 刷新版本</button>
+</header>
+<main hidden>
+  <section>
+    <div class="bar">
+      <h1 id="title"></h1>
+      <select id="version" aria-label="当前版本"></select>
+      <select id="compare" aria-label="同帧对比"></select>
+      <a id="download" download>下载 MP4 ↓</a>
+    </div>
+    <div id="screen">
+      <video muted playsinline preload="auto" hidden></video>
+      <img id="current" alt="当前帧">
+      <img id="before" alt="对比帧" hidden>
+      <div id="divider" hidden></div>
+      <svg id="marks" viewBox="0 0 1600 900" aria-label="在画面上拖动圈注"></svg>
+    </div>
+    <label id="split" hidden>对比版本 <input type="range" min="0" max="100" value="50" aria-label="拖动对比"> 当前版本</label>
+    <div class="controls">
+      <button id="play" aria-label="播放或暂停">▶</button>
+      <button id="prev" aria-label="前一帧">❮</button>
+      <button id="next" aria-label="后一帧">❯</button>
+      <b id="clock"></b><span id="meta"></span>
+    </div>
+    <div class="timeline">
+      <div id="strip"></div>
+      <input type="range" id="seek" min="0" aria-label="定位帧">
+      <div id="pins"></div>
+    </div>
+    <div class="hint"><span>空格 播放　← → 逐帧　拖动画面 圈注</span><span id="fingerprint"></span></div>
+  </section>
+  <aside>
+    <div class="bar"><h2>审片意见</h2><span id="status"></span></div>
+    <div id="threads"></div>
+    <form id="compose">
+      <div class="line"><strong id="anchor"></strong><button id="clear" type="button">清除圈注</button></div>
+      <textarea id="message" rows="3" placeholder="描述这一帧想改的地方…" maxlength="2000" required aria-label="新批注"></textarea>
+      <button class="solid" id="post">添加批注</button>
+    </form>
+    <div class="actions"><button id="ready">提交本轮反馈</button><button id="approve">通过此版</button></div>
+    <p id="hint">提交后，Codex 可从本机任务单读取这一轮意见。</p>
+  </aside>
+</main>
+<article hidden>暂无完整试片。请先运行 <code>node render.mjs camera draft movie</code>，再刷新版本。</article>
+<output role="status" hidden></output>
+<script type="module" src="/app.js"></script>
+</html>
