@@ -1,4 +1,6 @@
 import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from './tools/engine.mjs';
@@ -21,6 +23,7 @@ function send(req, res, file) {
 }
 
 export function reviewServer(folder) {
+  let exporting = false;
   return createServer(async (req, res) => {
     const host = '127.0.0.1:' + req.socket.localPort;
     const json = (status, data) => res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(data));
@@ -47,6 +50,26 @@ export function reviewServer(folder) {
         const change = JSON.parse(body);
         const v = catalog().find(v => v.name === change.name && v.id === change.id);
         if (!v || change.type === 'resolve') throw Error('无效版本或操作');
+        if (change.type === 'export') {
+          const decision = record(v, null, folder);
+          if (v.profile !== 'draft' || !decision.approved || decision.revision !== change.revision)
+            throw Error('请先确认当前试片');
+          if (exporting) throw Error('正在导出，请稍后再试');
+          exporting = true;
+          try {
+            await promisify(execFile)(process.execPath, ['render.mjs', v.name, 'final', 'movie'], {
+              cwd: root, env: { ...process.env, REVIEWED_DRAFT: v.id },
+            });
+            const final = catalog().find(x => x.name === v.name && x.profile === 'final' && x.bundle === v.bundle);
+            if (!final) throw Error('未找到对应的成片');
+            return json(200, { id: final.id });
+          } catch (e) {
+            const reason = e.stderr?.match(/^Error: (.+)$/m)?.[1];
+            throw Error(reason || '导出失败，请检查渲染日志或在终端复跑');
+          } finally {
+            exporting = false;
+          }
+        }
         return json(200, record(v, change, folder));
       }
       return json(404, { error: 'Not found' });

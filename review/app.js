@@ -38,7 +38,7 @@ function select(v, index = 0) {
   video.pause();
   active = v;
   compare = null;
-  $("#play").disabled = false;
+  $('#play').disabled = false;
   $('#before').hidden = $('#divider').hidden = $('#split').hidden = true;
   const other = versions.filter(x => x.name === v.name);
   $('#shots').replaceChildren();
@@ -64,7 +64,7 @@ function select(v, index = 0) {
     img.alt = '';
     img.src = image(v, Math.round(i * (v.count - 1) / 5));
   }
-  $('#message').value = '';
+  $('#message').value = sessionStorage.getItem(v.id) ?? '';
   seek(index);
   discussion();
 }
@@ -135,7 +135,7 @@ $('#split input').oninput = divide;
 divide();
 
 document.onkeydown = event => {
-  if (!active || event.target.matches('input,textarea,select,button')) return;
+  if (!active || event.target.matches('input,textarea,select') || (event.key === ' ' && event.target.matches('button'))) return;
   if (event.key === ' ') toggle();
   else if (event.key === 'ArrowLeft') seek(frame - 1);
   else if (event.key === 'ArrowRight') seek(frame + 1);
@@ -193,9 +193,16 @@ async function post(change) {
       body: JSON.stringify({ name: v.name, id: v.id, revision: v.review.revision, ...change }) });
     const data = await response.json();
     if (!response.ok) throw Error(data.error);
+    if (change.type === 'export') {
+      if (v === active) {
+        await load();
+        select(versions.find(x => x.id === data.id), frame);
+      }
+      return notify('成片已生成，版本列表可查看');
+    }
     v.review = data;
     if (v !== active) return;
-    if (change.type === 'note') { region = null; $('#message').value = ''; }
+    if (change.type === 'note') { region = null; $('#message').value = ''; sessionStorage.removeItem(v.id); }
     discussion();
     draw();
     notify(change.type === 'ready' ? '已写入本地任务单 · 等待处理' : '已保存');
@@ -212,6 +219,7 @@ function discussion() {
   $('#ready').disabled = !draft.length;
   $('#approve').disabled = pending || !!draft.length;
   $('#approve').textContent = approved ? '重新讨论' : '通过此版';
+  $('#export').hidden = !approved || active.profile !== 'draft';
   $('#compose').hidden = !!approved;
 
   function showNote(note, index, editable) {
@@ -257,11 +265,21 @@ function discussion() {
   }
 }
 $('#message').onfocus = () => { if (!video.paused) seek(frame); };
+$('#message').oninput = e => sessionStorage.setItem(active.id, e.target.value);
 $('#compose').onsubmit = e => {
   e.preventDefault();
   post({ type: 'note', frame, region, text: $('#message').value });
 };
 $('#ready').onclick = () => post({ type: 'ready' });
 $('#approve').onclick = () => post({ type: active.review.approved ? 'reopen' : 'approve' });
+$('#export').onclick = async () => {
+  const button = $('#export');
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = '正在校验并导出…';
+  await post({ type: 'export' });
+  button.disabled = false;
+  button.textContent = label;
+};
 $('#refresh').onclick = () => load().catch(e => notify(e.message));
 load().catch(e => notify(e.message));

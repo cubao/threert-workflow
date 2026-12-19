@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { bundleGame } from './.cache/ThreeRT/tools/bundle-game.ts';
 import { checkEngine, engine, output, renderer, revision, root } from './tools/engine.mjs';
@@ -41,12 +41,26 @@ async function run() {
   if (!stats.triangles || !stats.info.frame) throw Error('Missing geometry or frame script');
   if (stats.objects > 2000 || stats.triangles > 1e6 || stats.instances > 10000)
     console.warn('Review scene cost before increasing the resolution.');
+  const binaries = { renderer: hash(readFileSync(renderer)), bundle: hash(readFileSync(bundle)) };
+  const settings = p => ({ ...profiles[p], denoise: true, seed: 42 });
+  const specification = p => ({ name, profile: p, ...settings(p), fps, count, revision, ...binaries });
+  const version = p => p + '-' + hash(JSON.stringify(specification(p))).slice(0, 12);
+  if (process.env.REVIEWED_DRAFT && process.env.REVIEWED_DRAFT !== version('draft'))
+    throw Error('试片与当前代码或引擎不一致，请先生成新试片并确认。');
+  const spec = specification(profile);
+  const quality = settings(profile);
+  const id = version(profile);
+  const history = join(root, 'out', name);
+  if (existsSync(history)) {
+    const previous = readdirSync(history).filter(d => d.startsWith(profile + '-') && d !== id)
+      .map(d => join(history, d, 'manifest.json')).filter(existsSync)
+      .map(file => JSON.parse(readFileSync(file, 'utf8'))).sort((a, b) => b.created.localeCompare(a.created))[0];
+    if (previous) {
+      const keys = ['objects', 'geometries', 'materials', 'triangles', 'instances', 'textures'];
+      console.log('Change since', previous.id, Object.fromEntries(keys.map(k => [k, stats[k] - previous.stats[k]])));
+    }
+  }
   if (action === 'stats') return;
-
-  const quality = { ...profiles[profile], denoise: true, seed: 42 };
-  const spec = { name, profile, ...quality, fps, count, revision,
-    renderer: hash(readFileSync(renderer)), bundle: hash(readFileSync(bundle)) };
-  const id = profile + '-' + hash(JSON.stringify(spec)).slice(0, 12);
   const dir = join(root, 'out', name, id);
   const folder = join(dir, 'frames');
   mkdirSync(folder, { recursive: true });
@@ -81,8 +95,12 @@ async function run() {
         throw Error(name + ' frame ' + job.id + ': ' + (error ?? 'invalid render response'));
       const info = pixels(job.out, quality);
       const old = manifest.frames[id];
-      if (action === 'seek' && old && old.pixelHash !== info.pixelHash)
+      if (old && old.pixelHash !== info.pixelHash)
         throw Error(name + ' nondeterministic pixels at frame ' + id);
+      if (action === 'seek' && old && existsSync(asset(id)) && hash(readFileSync(asset(id))) === old.sha256) {
+        rmSync(job.out);
+        continue;
+      }
       manifest.gpu = { adapter: s.adapter, backend: s.backend, hwrt: s.hwrt, denoise: s.denoise };
       manifest.frames[id] = { ...info, sha256: hash(readFileSync(job.out)), ms: s.timings_ms.total_ms };
       renameSync(job.out, asset(id));
@@ -97,8 +115,11 @@ async function run() {
   } else if (action === 'movie' || action === 'board') {
     sheet(dir, count);
     if (action === 'movie') {
-      manifest.video = encode(dir, spec);
-      manifest.ffmpeg = output('ffmpeg', '-version').split('\n')[0];
+      const existing = join(dir, 'movie.mp4');
+      if (todo.length || !manifest.video || !existsSync(existing) || hash(readFileSync(existing)) !== manifest.video.sha256) {
+        manifest.video = encode(dir, spec);
+        manifest.ffmpeg = output('ffmpeg', '-version').split('\n')[0];
+      }
       saveJSON(path, manifest);
       console.log(manifest.video);
     }
