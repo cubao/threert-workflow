@@ -1,0 +1,18 @@
+# threert-workflow
+
+用 TypeScript 搭景和编排镜头，在本机用 [ThreeRT](https://github.com/meshy-dev/ThreeRT) 做无窗口路径追踪。目标是给创作者一条从低成本试片、看图修正到可复跑成片的短路径。
+
+## 准备引擎
+
+需要 Git、Node.js 24.2+、npm、rustup、系统编译工具和 FFmpeg（含 libx264、ffprobe）。首次运行会下载依赖并编译 Rust，预留数 GB 空间。在本仓库根目录执行：
+
+```sh
+node tools/setup.mjs
+node tools/doctor.mjs
+```
+
+安装脚本优先从同级 `../ThreeRT` 克隆，缺省用 GitHub。引擎源码、工具链构建产物留在 `.cache/ThreeRT`，不会向同级仓库写入。固定提交见 [engine.mjs](tools/engine.mjs)。只运行可信的场景代码。
+
+## 思路来源
+
+[创作复盘](https://x.com/Khazix0918/status/2133770464149623120) 提醒我们尽早用真实画面和工程统计发现问题。[讨论](https://x.com/i/grok/share/bGVnYWN5_c121adf6-328a-4c86-b973-312b24b113a7) 提出了无头渲染和浏览器调试的需求。沿用 pyframes 的绝对帧时钟、接触表与导出记录思路。ThreeRT-research、pyframes 都只作参考。
