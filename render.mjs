@@ -12,27 +12,30 @@ const profiles = {
   still: { width: 1920, height: 1080, spp: 48, preset: 'cinematic' },
 };
 
-const [, , name, profile = 'draft', action = 'board'] = process.argv;
-const count = seconds[name] * fps;
-if (!Object.hasOwn(seconds, name) || !Object.hasOwn(profiles, profile) ||
-    !(['stats', 'board', 'movie', 'seek'].includes(action) || (/^\d+$/.test(action) && +action < count))) {
-  throw Error('Usage: node render.mjs <' + Object.keys(seconds).join('|') + '> [draft|final|still] [stats|board|movie|seek|frame number]');
-}
-checkEngine();
-const lock = join(root, '.cache/render.pid');
-try {
-  writeFileSync(lock, String(process.pid), { flag: 'wx' });
-} catch (e) {
-  if (e.code !== 'EEXIST') throw e;
-  throw Error('Render locked by PID ' + readFileSync(lock, 'utf8') + '. Check that process before removing ' + lock);
-}
-try {
-  await run();
-} finally {
-  rmSync(lock, { force: true });
+if (import.meta.main) await render(...process.argv.slice(2));
+
+export async function render(name, profile = 'draft', action = 'board') {
+  const count = seconds[name] * fps;
+  if (!Object.hasOwn(seconds, name) || !Object.hasOwn(profiles, profile) ||
+      !(['stats', 'board', 'movie', 'seek'].includes(action) || (/^\d+$/.test(action) && +action < count))) {
+    throw Error('Usage: node render.mjs <' + Object.keys(seconds).join('|') + '> [draft|final|still] [stats|board|movie|seek|frame number]');
+  }
+  checkEngine();
+  const lock = join(root, '.cache/render.pid');
+  try {
+    writeFileSync(lock, String(process.pid), { flag: 'wx' });
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+    throw Error('Render locked by PID ' + readFileSync(lock, 'utf8') + '. Check that process before removing ' + lock);
+  }
+  try {
+    return await run(name, profile, action, count);
+  } finally {
+    rmSync(lock, { force: true });
+  }
 }
 
-async function run() {
+async function run(name, profile, action, count) {
   const presets = join(engine, 'presets');
   const bundle = join(root, '.cache/shot.js');
   await bundleGame(join(root, 'shots', name + '.ts'), bundle);
@@ -124,4 +127,5 @@ async function run() {
       console.log(manifest.video);
     }
   } else console.log(asset(+action));
+  return dir;
 }

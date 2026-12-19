@@ -50,11 +50,18 @@ export function sheet(dir, count) {
   writeFileSync(join(dir, 'board.png'), pngjs.PNG.sync.write(png));
 }
 
-export function encode(dir, { width, height, fps, count }) {
+export function encode(dir, spec) {
+  const { fps, count } = spec;
   const tmp = join(dir, 'encoding.mp4');
   ffmpeg('-framerate', String(fps), '-start_number', '0', '-i', join(dir, 'frames/%05d.png'),
     '-frames:v', String(count), '-an', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', tmp);
+  const probe = inspectVideo(tmp, spec);
+  renameSync(tmp, join(dir, 'movie.mp4'));
+  return probe;
+}
+
+export function inspectVideo(tmp, { width, height, fps, count }) {
   const probe = JSON.parse(output('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
     '-show_entries', 'stream=codec_name,width,height,avg_frame_rate,nb_read_frames,duration,pix_fmt', '-of', 'json', tmp)).streams[0];
   const [n, d] = probe.avg_frame_rate.split('/').map(Number);
@@ -62,6 +69,5 @@ export function encode(dir, { width, height, fps, count }) {
       n / d !== fps || Math.abs(+probe.duration - count / fps) > 0.001 ||
       probe.codec_name !== 'h264' || probe.pix_fmt !== 'yuv420p') throw Error(JSON.stringify(probe));
   ffmpeg('-xerror', '-i', tmp, '-f', 'null', '-');
-  renameSync(tmp, join(dir, 'movie.mp4'));
-  return { ...probe, sha256: hash(readFileSync(join(dir, 'movie.mp4'))) };
+  return { ...probe, sha256: hash(readFileSync(tmp)) };
 }
