@@ -26,3 +26,16 @@ node tools/web.mjs camera --check    # Chrome 无头跑 120 帧，输出 out/web
 ```
 
 Play 跟随编排的镜头，Orbit 在起始姿态自由环绕。修改源码后重新运行。这里用上游 three.js WebGL 适配器，控制台会报告丢失的效果，例如矩形灯阴影。Chrome 在非默认位置时用 `CHROME` 指定可执行文件。原生渲染不依赖 Chrome。
+
+## 原生镜头
+
+```sh
+node render.mjs camera draft stats
+node render.mjs camera draft board
+node render.mjs camera draft 48
+node render.mjs camera draft movie
+node render.mjs camera draft seek
+node render.mjs camera final movie
+```
+
+每次打印版本目录 `out/<镜头>/<档位>-<指纹>/`。board 只渲六帧，movie 复用已有帧，校验 PNG 后编码静音 H.264，实解 MP4 并核对帧数、时长、尺寸和帧率。seek 乱序重渲并比较 RGBA 像素。导出记录在 manifest.json。检查接触表 board.png 和 movie.mp4 后再提高画质。
