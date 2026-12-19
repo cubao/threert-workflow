@@ -30,8 +30,10 @@ const portable = capture('cargo', 'portable', '--version');
 const binary = name.startsWith('windows') ? 'threert-render.exe' : 'threert-render';
 const target = spec.split('.')[0];
 const source = join(env.CARGO_TARGET_DIR, target, 'release', binary);
+// rquickjs-sys 0.12.2 has no pre-generated bindings for aarch64-pc-windows-gnullvm.
+const features = name === 'windows-arm64' ? ['--features', 'rquickjs/bindgen'] : [];
 console.log(compiler, portable, spec);
-execFileSync('cargo', ['portable', 'build', '--release', '--locked', '--audit', '--target', spec, '--bin', 'threert-render'],
+execFileSync('cargo', ['portable', 'build', '--release', '--locked', '--audit', '--target', spec, '--bin', 'threert-render', ...features],
   { cwd, env, stdio: 'inherit' });
 
 const dest = join(root, 'out/portable');
@@ -44,6 +46,11 @@ try {
   mkdirSync(join(stage, 'presets'), { recursive: true });
   mkdirSync(join(stage, 'shots'));
   copyFileSync(source, join(stage, binary));
+  if (name === 'macos') {
+    // The linker signs only the ARM slice. Sign both for local tests, without a developer identity.
+    capture('codesign', '--force', '--sign', '-', '--timestamp=none', join(stage, binary));
+    capture('codesign', '--verify', '--strict', '--all-architectures', join(stage, binary));
+  }
   for (const file of ['presets/preview.json', 'presets/cinematic.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md'])
     copyFileSync(join(engine, file), join(stage, file));
   const shots = {};
@@ -56,7 +63,8 @@ try {
   if (!audit?.ok) throw Error('Binary audit failed');
   audit.file = binary;
   saveJSON(join(stage, 'manifest.json'), {
-    revision, compiler, portable, spec, lto: 'off', binary, sha256: hash(readFileSync(join(stage, binary))), audit, fps, shots,
+    revision, compiler, portable, spec, features: features.slice(1), lto: 'off',
+    binary, sha256: hash(readFileSync(join(stage, binary))), audit, fps, shots,
   });
   writeFileSync(join(stage, 'RUN.txt'), [
     'Only run trusted scene bundles. See manifest.json for target and shot metadata.',

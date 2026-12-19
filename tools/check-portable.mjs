@@ -35,6 +35,11 @@ try {
     assert.equal(meta.fps, fps);
     assert.equal(meta.binary, stem.startsWith('threert-windows-') ? 'threert-render.exe' : 'threert-render');
     assert.equal(hash(read(meta.binary)), meta.sha256);
+    if (stem === 'threert-macos') {
+      assert.deepEqual(meta.audit.slices.map(s => s.arch).sort(), ['aarch64', 'x86_64']);
+      if (process.platform === 'darwin')
+        execFileSync('codesign', ['--verify', '--strict', '--all-architectures', join(tmp, stem, meta.binary)]);
+    }
     assert.deepEqual(meta.shots, shots, 'Stale shot bundle in ' + archive);
     for (const [name, shot] of Object.entries(shots))
       assert.equal(hash(read('shots/' + name + '.js')), shot.sha256);
