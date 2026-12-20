@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from '../.cache/ThreeRT/packages/scene/src/index.ts';
 import { framing, scan } from '../tools/framing.mjs';
+import { fps, seconds } from '../shots/cuts.ts';
 
 const spec = { name: 'fixture', id: 'draft-test', width: 480, height: 270, count: 96, fps: 24, seed: 42 };
 
@@ -67,24 +68,48 @@ test('coverage checks a finite water surface, including an uncovered corner', ()
   assert.equal(water.worst.frame, 1);
 });
 
-test('actual shots reproduce the harbor measurements and scale the warning with resolution', async () => {
-  for (const [name, picks] of [['camera', [0, 64]], ['harbor', [50, 55, 82]], ['valley', [95]]]) {
-    const result = await framing({ ...spec, name });
-    assert.deepEqual(result.picks, picks);
-    for (const check of result.checks) {
-      assert.equal(check.samples.length, 96);
-      assert.equal(check.ranges.length, check.label === '尾迹' ? 1 : 0);
+test('groups only added children and deduplicates shared frames without merging their margins', () => {
+  const { scene, camera, box } = fixture();
+  const group = new Group();
+  group.add(box);
+  scene.add(group);
+  const before = new Set(group.children);
+  const tail = new Mesh(box.geometry, box.material);
+  tail.position.set(0, -1.9, -4);
+  group.add(tail);
+  const markers = [{ label: 'body', object: group }, { label: 'tail', object: group, before }];
+  const run = rules => scan(scene, camera, () => {}, rules, { ...spec, count: 1 });
+  const { checks: [body, wake], picks } = run(markers);
+  assert.deepEqual(picks, [0]);
+  assert.equal(body.worst.status, 'inside');
+  assert.equal(wake.worst.status, 'close');
+  assert.throws(() => run([...markers, { label: 'extra', object: tail }]), /Duplicate/);
+  assert.throws(() => run([...markers, { label: 'tail', object: box }]), /duplicate/);
+});
+
+test('shot markers survive bundling and scale with resolution independently of camera edits', async () => {
+  const subjects = {
+    camera: ['机身', '镜筒'],
+    harbor: ['海面', '塔尖', '船身', '尾迹'],
+    valley: ['后车', '前车', '受电弓顶'],
+  };
+  for (const [name, names] of Object.entries(subjects)) {
+    const shot = { ...spec, name, fps, count: seconds[name] * fps };
+    const result = await framing(shot);
+    assert.deepEqual(result.checks.map(c => c.label).sort(), names.sort());
+    const full = await framing({ ...shot, width: 960, height: 540 });
+    assert.deepEqual(full.picks, result.picks);
+    for (const [i, c] of result.checks.entries()) {
+      const larger = full.checks[i];
+      assert.equal(c.samples.length, c.end - c.start + 1);
+      assert.deepEqual(larger.ranges, c.ranges);
+      assert.equal(larger.marginPx, c.marginPx * 2);
+      if (c.cover) continue;
+      assert(c.samples.some(s => s.margins));
+      if (c.worst.margins) {
+        assert.equal(c.worst.px, Math.min(...c.samples.map(s => s.px)));
+        assert.equal(larger.worst.px, c.worst.px * 2);
+      }
     }
-    if (name !== 'harbor') continue;
-    const find = label => result.checks.find(c => c.label === label);
-    assert.equal(find('船身').samples[38].px.toFixed(2), '22.18');
-    assert.equal(find('塔尖').worst.frame, 50);
-    const wake = find('尾迹');
-    assert.equal(wake.worst.px.toFixed(2), '5.22');
-    assert.deepEqual(wake.ranges, [{ status: 'close', start: 78, end: 84 }]);
-    const full = await framing({ ...spec, name, width: 960, height: 540 });
-    const larger = full.checks.find(c => c.label === '尾迹');
-    assert.deepEqual(larger.ranges, wake.ranges);
-    assert.equal(larger.worst.px, wake.worst.px * 2);
   }
 });
