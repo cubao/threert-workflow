@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { root } from './tools/engine.mjs';
 import { catalog, inbox, record } from './review/store.mjs';
 
-const mime = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', mp4: 'video/mp4', png: 'image/png' };
+const mime = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', mp4: 'video/mp4', png: 'image/png', json: 'application/json' };
 
 function send(req, res, file) {
   const { size } = statSync(file);
@@ -35,7 +35,7 @@ export function reviewServer(folder) {
       if (req.method === 'GET') {
         if (path === '/api') return json(200, catalog().map(v => ({ ...v, review: record(v, null, folder) })));
         if (['/', '/app.js', '/style.css'].includes(path)) return send(req, res, join(root, 'review', path === '/' ? 'index.html' : path));
-        if (/^\/out\/[a-z0-9-]+\/(draft|final|still)-[a-f0-9]{12}\/(movie\.mp4|board\.png|frames\/\d{5}\.png)$/.test(path))
+        if (/^\/out\/[a-z0-9-]+\/(draft|final|still)-[a-f0-9]{12}\/(movie\.mp4|board\.png|framing\.(png|json)|frames\/\d{5}\.png)$/.test(path))
           return send(req, res, join(root, path));
       }
       if (req.method === 'POST' && path === '/api') {

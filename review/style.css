@@ -25,7 +25,8 @@ select,a{padding:7px 9px;font-size:13px;max-width:100%}
 a,#meta,#status{margin-left:auto}
 #screen{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#e9eae5;isolation:isolate}
 #screen>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
-#screen svg{pointer-events:auto;touch-action:none;cursor:crosshair}
+#screen #marks{pointer-events:auto;touch-action:none;cursor:crosshair}
+#guide rect{fill:none;stroke:white;stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1px #16232b)}
 #screen #divider{background:white;width:2px;box-shadow:0 0 4px #0008}
 #split{justify-content:center;font-size:12px;color:var(--muted);margin-top:10px}
 #split input{width:62%}
@@ -44,6 +45,16 @@ input{accent-color:var(--accent)}
 #pins{position:relative;height:22px}
 #pins button{position:absolute;transform:translateX(-50%);top:3px;padding:0;border-radius:50%;background:#e8692a;width:14px;height:14px;border:2px solid white}
 .hint,.line{justify-content:space-between}
+#framing{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+#framing .line{height:auto;flex-wrap:wrap;gap:8px}
+#framing a,#hide-guide{border:0;background:none;color:var(--accent);padding:4px 0}
+#subjects{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+#subjects button{font-size:13px;gap:6px;flex-wrap:wrap;white-space:normal;padding:7px 10px}
+#subjects small,#subjects>span,#scan-count,#distance{font-size:12px;color:var(--muted)}
+#subjects>span{align-self:center;margin-right:5px}
+#subjects .warning{background:#fff5e7;border-color:#e8bf8a;color:#903f08}
+#subjects button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#hide-guide{font-size:12px}
 aside{display:flex;flex-direction:column;background:white;border:1px solid var(--line);border-radius:12px;min-height:525px;max-height:max(650px,calc(33vw + 265px));padding:0 18px 16px}
 aside .bar{border-bottom:1px solid var(--line);margin:0;min-height:63px}
 #status{border-radius:6px;padding:3px 9px;font-size:12px}

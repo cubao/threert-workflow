@@ -20,6 +20,7 @@
     <div id="screen">
       <video muted playsinline preload="auto" hidden></video>
       <img id="current" alt="当前帧">
+      <svg id="guide" aria-hidden="true" hidden><rect/></svg>
       <img id="before" alt="对比帧" hidden>
       <div id="divider" hidden></div>
       <svg id="marks" viewBox="0 0 1600 900" aria-label="在画面上拖动圈注"></svg>
@@ -37,6 +38,16 @@
       <div id="pins"></div>
     </div>
     <div class="hint"><span>空格 播放　← → 逐帧　拖动画面 圈注</span><span id="fingerprint"></span></div>
+    <div id="framing" hidden>
+      <div class="line">
+        <strong>构图检查</strong><span id="scan-count"></span>
+        <a id="framing-board" target="_blank" rel="noopener">查看标记图 ↗</a>
+      </div>
+      <div id="subjects"></div>
+      <div class="line" id="measurement" hidden>
+        <span id="distance" aria-live="polite"></span><button id="hide-guide">关闭标记</button>
+      </div>
+    </div>
   </section>
   <aside>
     <div class="bar"><h2>审片意见</h2><span id="status"></span></div>

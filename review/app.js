@@ -5,6 +5,7 @@ const label = v => (v.profile === 'draft' ? '试片' : '成片') + ' · ' + v.id
 const base = v => '/out/' + v.name + '/' + v.id;
 const image = (v, i) => base(v) + '/frames/' + String(i).padStart(5, '0') + '.png';
 let versions, active, compare, frame, region, start, timer;
+let guide;
 
 function notify(text) {
   $('output').textContent = text;
@@ -31,7 +32,7 @@ async function load() {
   const params = new URLSearchParams(location.search);
   const shot = params.get('shot');
   const v = versions.find(v => v.id === params.get('v')) ?? versions.find(v => v.name === shot) ?? versions[0];
-  select(v, Number(params.get('f')) || 0);
+  select(v, Number(params.get('f')) || 0, params.get('guide'));
   $('#compare').value = params.get('compare') || '';
   if ($('#compare').value) {
     $('#split input').value = params.get('split') ?? '50';
@@ -40,7 +41,7 @@ async function load() {
   } else $('#compare').value = '';
 }
 
-function select(v, index = 0) {
+function select(v, index = 0, subject) {
   video.pause();
   active = v;
   compare = null;
@@ -71,9 +72,88 @@ function select(v, index = 0) {
     img.src = image(v, Math.round(i * (v.count - 1) / 5));
   }
   $('#message').value = sessionStorage.getItem(v.id) ?? '';
+  framing(v, subject);
   seek(index);
   discussion();
 }
+
+function framing(v, subject) {
+  guide = null;
+  const list = $('#subjects');
+  list.replaceChildren();
+  $('#framing').hidden = !v.framing;
+  if (!v.framing) return;
+  const warnings = v.framing.filter(c => c.periods.length).length;
+  $('#scan-count').textContent = v.count + ' 帧 · ' + (warnings ? warnings + ' 项提醒' : '无提醒');
+  $('#framing-board').href = base(v) + '/framing.png';
+  $('#framing-board').hidden = v.framing.every(c => c.status === 'covered');
+  for (const item of v.framing) {
+    if (item.status === 'covered') {
+      add(list, 'span', item.label + ' · ' + item.text);
+      continue;
+    }
+    const button = add(list, 'button', item.label, () => {
+      showGuide(v, item, button);
+      seek(item.frame);
+    });
+    if (item.label === subject) showGuide(v, item, button);
+    add(button, 'small', item.text);
+    if (item.periods.length) {
+      button.className = 'warning';
+      add(button, 'span', item.periods.join(' · '));
+    }
+  }
+}
+
+async function showGuide(v, item, button) {
+  guide = { button, label: item.label };
+  const selected = guide;
+  try {
+    if (!v.report) {
+      const res = await fetch(base(v) + '/framing.json');
+      if (!res.ok) throw Error('无法读取构图报告');
+      const report = await res.json();
+      if (report.id !== v.id || report.name !== v.name) throw Error('构图报告与当前版本不符');
+      v.report = report;
+    }
+    if (guide !== selected) return;
+    guide.check = v.report.checks.find(c => c.label === item.label);
+    if (!guide.check) throw Error('构图报告已更新，请刷新版本');
+    drawGuide();
+  } catch (e) {
+    if (guide !== selected) return;
+    guide = null;
+    drawGuide();
+    permalink();
+    notify(e.message);
+  }
+}
+
+function drawGuide() {
+  const svg = $('#guide');
+  svg.toggleAttribute('hidden', true);
+  for (const btn of $('#subjects').querySelectorAll('button'))
+    btn.setAttribute('aria-pressed', String(btn === guide?.button));
+  const c = guide?.check;
+  $('#measurement').hidden = !c;
+  if (!c) return;
+  const sample = c.samples[frame - c.start];
+  const sides = { left: '左', right: '右', top: '上', bottom: '下' };
+  const status = { missing: '主体缺失', depth: '深度越界', uncovered: '覆盖不足', covered: '四角覆盖' };
+  let text = '不在检查时段';
+  if (!video.hidden) text = '暂停后查看边距';
+  else if (sample?.margins) {
+    text = sides[sample.edge] + '边 ' + sample.px.toFixed(2) + ' px · 提醒线 ' + c.marginPx.toFixed(2) + ' px';
+    const { left, top, right, bottom } = sample.margins;
+    const { width, height } = active;
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    const rect = { x: left, y: top, width: width - right - left, height: height - bottom - top };
+    for (const [k, value] of Object.entries(rect)) svg.firstElementChild.setAttribute(k, value);
+    if (!compare) svg.removeAttribute('hidden');
+  } else if (sample) text = status[sample.status];
+  $('#distance').textContent = c.label + ' · ' + text;
+}
+$('#hide-guide').onclick = () => { guide = null; drawGuide(); permalink(); };
 
 function clock(i) {
   return [Math.floor(i / active.fps / 60), Math.floor(i / active.fps) % 60, i % active.fps]
@@ -98,12 +178,14 @@ function seek(i) {
   $('#current').hidden = false;
   $('#current').src = image(active, frame);
   if (compare) $('#before').src = image(compare, frame);
+  drawGuide();
   draw();
   permalink();
 }
 
 function permalink() {
   const params = new URLSearchParams({ shot: active.name, v: active.id, f: frame });
+  if (guide) params.set('guide', guide.label);
   if (compare) {
     params.set('compare', compare.id);
     params.set('split', $('#split input').value);
@@ -117,6 +199,7 @@ function toggle() {
   if (frame === active.count - 1) seek(0);
   video.currentTime = frame / active.fps;
   video.hidden = false;
+  drawGuide();
   $('#current').hidden = true;
   $('#marks').replaceChildren();
   $('#play').textContent = 'Ⅱ';

@@ -34,7 +34,8 @@ export function catalog() {
       const m = read(file);
       if (!m.video || m.name !== name || m.id !== id || !existsSync(join(folder, id, 'movie.mp4'))) continue;
       const { fps, count, bundle, profile, created, width, height, spp } = m;
-      versions.push({ name, id, fps, count, bundle, profile, created, width, height, spp });
+      const framing = m.framing && existsSync(join(folder, id, 'framing.json')) ? m.framing : undefined;
+      versions.push({ name, id, fps, count, bundle, profile, created, width, height, spp, framing });
     }
   }
   return versions.sort((a, b) => b.created.localeCompare(a.created));
