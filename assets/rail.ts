@@ -1,4 +1,5 @@
 import { BufferGeometry, BoxGeometry, Group, InstancedMesh, Matrix4, type Scene } from '@threert/scene';
+import { watch } from './framing.ts';
 import { chalk, ink, ochre, tile, timber } from './coast.ts';
 import { box, drum, paint, place, type XYZ } from './shapes.ts';
 
@@ -61,6 +62,7 @@ export function train() {
     car.position.x = sign * 1.685;
     car.rotation.y = sign === 1 ? 0 : Math.PI;
     convoy.add(car);
+    watch(sign === 1 ? '前车' : '后车', car);
     box(car, ink, [3.07, 0.21, 0.98], [0, 0.29, 0], 0.07);
     box(car, tile, [3.19, 0.61, 1.21], [0, 0.665, 0], 0.115);
     box(car, chalk, [3.19, 0.71, 1.21], [0, 1.198, 0], 0.1);
@@ -92,7 +94,7 @@ export function train() {
     const bar = box(convoy, ink, [0.426, 0.042, 0.07], [2.22 + sx * 0.162, 1.962 + sy * 0.134, 0]);
     bar.rotation.z = -sx * sy * 0.69;
   }
-  box(convoy, ink, [0.12, 0.043, 1.08], [2.22, 2.231, 0]);
+  watch('受电弓顶', box(convoy, ink, [0.12, 0.043, 1.08], [2.22, 2.231, 0]));
   box(convoy, ink, [0.27, 1.04, 0.81], [0, 0.93, 0]);
   return (x: number) => {
     convoy.position.set(x, 2.68, 0);

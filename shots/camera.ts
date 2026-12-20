@@ -1,11 +1,14 @@
 import { LatheGeometry, RectAreaLight, SkyColor } from '@threert/scene';
 import { rangefinder } from '../assets/camera.ts';
 import { place, paint, type XYZ } from '../assets/shapes.ts';
+import { watch } from '../assets/framing.ts';
 import { shot, smooth } from './shot.ts';
 
 export default shot('camera', (scene, camera) => {
   const { body, lens } = rangefinder();
   scene.add(body);
+  watch('机身', body);
+  watch('镜筒', lens);
   // The sweep curls up behind the product throughout the camera arc.
   const sweep = [{ x: 0, y: 0 }];
   for (let i = 0; i <= 16; i++) {

@@ -4,6 +4,8 @@ import { join, relative } from 'node:path';
 import { bundleGame } from './.cache/ThreeRT/tools/bundle-game.ts';
 import { checkEngine, engine, output, renderer, revision, root } from './tools/engine.mjs';
 import { encode, filename, frames, hash, keyframes, pixels, saveJSON, sheet } from './tools/media.mjs';
+import { framing } from './tools/framing.mjs';
+import { describe, framingBoard } from './tools/framing-board.mjs';
 import { fps, seconds } from './shots/cuts.ts';
 
 const profiles = {
@@ -17,8 +19,8 @@ if (import.meta.main) await render(...process.argv.slice(2));
 export async function render(name, profile = 'draft', action = 'board') {
   const count = seconds[name] * fps;
   if (!Object.hasOwn(seconds, name) || !Object.hasOwn(profiles, profile) ||
-      !(['stats', 'board', 'movie', 'seek'].includes(action) || (/^\d+$/.test(action) && +action < count))) {
-    throw Error('Usage: node render.mjs <' + Object.keys(seconds).join('|') + '> [draft|final|still] [stats|board|movie|seek|frame number]');
+      !(['stats', 'framing', 'board', 'movie', 'seek'].includes(action) || (/^\d+$/.test(action) && +action < count))) {
+    throw Error('Usage: node render.mjs <' + Object.keys(seconds).join('|') + '> [draft|final|still] [stats|framing|board|movie|seek|frame number]');
   }
   checkEngine();
   const lock = join(root, '.cache/render.pid');
@@ -72,7 +74,18 @@ async function run(name, profile, action, count) {
   const manifest = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) :
     { ...spec, id, stats, created: new Date().toISOString(), frames: {} };
   const asset = i => join(folder, filename(i));
-  const wanted = action === 'movie' ? frames(count) : action === 'board' ? keyframes(count) :
+  const inspect = ['framing', 'board', 'movie'].includes(action);
+  const report = inspect ? await framing({ ...spec, id }) : null;
+  if (report) {
+    console.log('构图检查 · ' + count + ' 帧');
+    for (const check of report.checks) {
+      const { label, text, periods } = describe(check);
+      console.log(' ', label, text, ...periods);
+    }
+  } else if (action === 'framing') throw Error(name + ' 没有构图检查对象，请用 watch 标记主体。');
+  const wanted = action === 'movie' ? frames(count) :
+    action === 'board' ? [...new Set([...keyframes(count), ...(report?.picks ?? [])])] :
+    action === 'framing' ? report.picks :
     action === 'seek' ? [count - 1, 0, Math.floor(count / 2), count - 1, 0] : [+action];
   const todo = wanted.filter(i => action === 'seek' || !manifest.frames[i] || !existsSync(asset(i)) ||
     hash(readFileSync(asset(i))) !== manifest.frames[i].sha256);
@@ -112,6 +125,17 @@ async function run(name, profile, action, count) {
     console.log(name, start + jobs.length, '/', todo.length, manifest.gpu);
   }
 
+  if (report) {
+    await framingBoard(dir, report);
+    saveJSON(join(dir, 'framing.json'), report);
+    manifest.framing = report.checks.map(describe);
+    saveJSON(path, manifest);
+    console.log(relative(root, join(dir, 'framing.json')), report.picks.length ? '· framing.png' : '');
+  } else if (inspect && manifest.framing) {
+    delete manifest.framing;
+    saveJSON(path, manifest);
+  }
+  if (action === 'framing') return dir;
   if (action === 'seek') {
     if (new Set(wanted.map(i => manifest.frames[i].pixelHash)).size < 3) throw Error('No distinct poses');
     console.log('Pixel replay OK:', wanted);

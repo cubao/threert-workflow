@@ -2,6 +2,7 @@ import {
   CylinderGeometry, DirectionalLight, Group, IcosahedronGeometry,
   InstancedMesh, Matrix4, SkyGradient, type Object3D, type Scene,
 } from '@threert/scene';
+import { watch } from './framing.ts';
 import { box, drum, oval, paint, place, type XYZ } from './shapes.ts';
 
 export const chalk = paint(0xfff5dc), tile = paint(0xd73919), ink = paint(0x193446);
@@ -87,6 +88,7 @@ export function tug() {
     box(g, ink, [0.19, 0.21, 0.03], [x, 0.56, z]);
   drum(g, tile, 0.14, 0.61, [0.47, 0.6, 0]);
   drum(g, ink, 0.155, 0.11, [0.47, 0.9, 0]);
+  watch('尾迹', g, { addedChildren: true });
   for (const z of [-0.32, 0.32])
     box(g, chalk, [1.7, 0.03, 0.065], [1.23, 0.03, z * 1.7]).rotation.y = -z * 0.65;
   return g;

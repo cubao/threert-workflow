@@ -1,13 +1,14 @@
 import { BoxGeometry, CylinderGeometry, InstancedMesh, Matrix4 } from '@threert/scene';
 import { beacon, chalk, tile, cottage, daylight, grass, pines, rock, stone, timber, tug } from '../assets/coast.ts';
 import { box, drum, paint, place } from '../assets/shapes.ts';
+import { watch } from '../assets/framing.ts';
 import { shot, smooth } from './shot.ts';
 
 export default shot('harbor', (scene, camera) => {
   daylight(scene);
   camera.setManualExposure(14.25);
   camera.fov = 27;
-  box(scene, paint(0x09869a, 0.26), [560, 0.2, 560], [0, -0.1, 0]);
+  watch('海面', box(scene, paint(0x09869a, 0.26), [560, 0.2, 560], [0, -0.1, 0]), { cover: true });
   const glints = new InstancedMesh(new BoxGeometry(), paint(0x71d9d3, 0.2), 260);
   for (let i = 0; i < glints.count; i++) {
     const x = Math.sin(73 * i) * 11, z = Math.sin(31 * i) * 10 - 4;
@@ -28,6 +29,7 @@ export default shot('harbor', (scene, camera) => {
   const tower = beacon();
   tower.position.set(-1.91, 0.785, 0.27);
   scene.add(tower);
+  watch('塔尖', tower, { edges: ['top'] });
   cottage(scene, [-0.13, 0.785, 0.38], 1.04);
   cottage(scene, [1.15, 0.785, -0.16], 0.75);
   pines(scene, [[-4, 0.78, 0.2, 1.51], [-3.41, 0.78, -0.21, 2.18], [-3.15, 0.78, 0.69, 1.01],
@@ -51,6 +53,7 @@ export default shot('harbor', (scene, camera) => {
   }
   const boat = tug();
   scene.add(boat);
+  watch('船身', boat);
   return p => {
     const u = smooth(p);
     camera.position.set(-3.1 + 7.5 * u, 7.65 - 0.4 * u, 17.5);
