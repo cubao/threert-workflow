@@ -96,4 +96,6 @@ WebGL 机位调试与原生审片是两个入口。前者能自由环绕，修�
 
 ## 设计参考
 
+[从 Scenario 3D 工作室到 ThreeRT 镜头制作](docs/research.md) 用《归港》两版镜头复算逐帧构图，并用红蓝浮标验证外部 GLB 如何影响缓存和审片版本。
+
 [创作复盘](https://x.com/Khazix0918/status/2133770464149623120) 提醒我们先小样、看图返工、复用资产。[前期讨论](https://x.com/i/grok/share/bGVnYWN5_c121adf6-328a-4c86-b973-312b24b113a7) 提出了无头出图和浏览器调试的需求。[dotey 的审片讨论](https://x.com/dotey/status/2134194673623224419) 启发了按轮提交、版本回传和同帧比较。绝对帧时钟、随机访问验证、接触表和导出记录借鉴 pyframes。
