@@ -65,7 +65,8 @@ node review.mjs resolve harbor <旧版ID> <轮次> <新版ID> "调整机位，�
 
 ```sh
 node render.mjs camera draft stats    # 场景统计，与上个同档版本比较
-node render.mjs camera draft board    # 六个时刻的接触表
+node render.mjs harbor draft framing  # 逐帧测构图，只补渲各项选中的帧
+node render.mjs camera draft board    # 六个时刻的接触表，另出构图标记图
 node render.mjs camera draft 48       # 第 2 秒
 node render.mjs camera draft movie    # 完整序列，缺帧或校验失败时补算
 node render.mjs camera draft seek     # 乱序重渲，对比 RGBA 像素
@@ -79,6 +80,29 @@ npm run reel                          # 顺序生成三段 final，再合成 out
 每次出图会打印 `out/<镜头>/<档位>-<指纹>/`。里面有 `frames/`、`manifest.json`，以及按动作生成的 `board.png` 和 `movie.mp4`。清单包含引擎、设备、参数、原生统计、逐帧耗时与哈希。版本由 bundle、渲染器二进制、引擎提交和渲染设置共同决定。外部文件不在当前指纹内，增加外部素材时要把内容哈希纳入版本。
 
 每批最多 12 帧，一个原生进程串行处理。每批写完更新清单。中断后重跑原命令。若提示锁占用，先核对 `.cache/render.pid` 中的进程，确认已结束再移除残留锁。保留要回看的版本和 `reviews/`，清除对应 `out/` 之后任务单仍在，原图和视频需恢复。
+
+## 逐帧构图检查
+
+写完机位先跑 `node render.mjs harbor draft framing`。它按 `i / fps` 遍历镜头，选出每个主体最需要看的帧，同一帧只渲一次。原生 PNG 放进正常帧缓存。`board` 和 `movie` 都自动做这一步，原有六帧接触表继续看节奏。没有标记的镜头仍可直接跑 `board` 和 `movie`。
+
+![三段试片里最接近画边的主体，归港尾迹在第 78 到 84 帧贴边](docs/framing.jpg)
+
+- **看结果**。控制台列出主体、帧号、边距和连续提醒区间。版本目录里的 `framing.json` 保存规则和逐帧数据，`manifest.json` 保存摘要。有选中帧时，`framing.png` 在原生图的副本上标出主体。数字按当前渲染分辨率计算。[查看三段实测](docs/validation.md#逐帧构图检查)
+- **复看**。生成 `movie` 后打开审片室。在时间线下点“尾迹”，跳到最靠边的一帧，用左右键看白框和边距变化。复制地址可保留版本、帧号和所选主体。播放或同帧对比时隐藏白框。“关闭标记”可恢复干净画面。检查不会写批注、移动机位、阻止导出或代替人工通过。
+- **读数字**。边距为负表示几何出画。默认把小于 6 px 的非负边距标为贴边，按画幅高度等比缩放，540p 对应 12 px。主体缺失、超出相机深度范围和海面覆盖不足单独提示。按严重程度优先选帧，同类优先选边距最小或露出角落最多的帧。
+
+在镜头或资产的构建函数中用 [watch](assets/framing.ts) 标记对象。下例只要求船身在第 12 至 84 帧留出右侧和下方空间。
+
+```ts
+import { watch } from '../assets/framing.ts';
+
+// 在构建函数里，boat 已加入场景
+watch('船身', boat, { edges: ['right', 'bottom'], range: [12, 84], margin: 6 });
+```
+
+省略选项即检查全段、四边。帧从 0 开始，区间包含两端。每个标签和检查对象在镜头内须唯一。父对象不重复计入单独标记的子树。用 `addedChildren: true` 单独选取从标记处到构建结束新增的直接子对象，见[尾迹](assets/coast.ts)。用 `cover: true` 检查画面四角射线是否落在长方体顶面内，见[海面](shots/harbor.ts)。
+
+[检查器](tools/framing.mjs)在独立的 ThreeRT 场景中投影透视相机下的刚性网格，支持实例。被遮挡和水下的顶点也会计入。暂不支持直接测量 GLB 或蒙皮模型。遮挡、穿插、反光和有意出画仍需看原图及连续播放。只调整标记规则后重跑 `framing` 并刷新审片室即可更新报告。原生 bundle 相同会沿用原版本和审批记录。
 
 ## 修改镜头
 

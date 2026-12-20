@@ -2,7 +2,7 @@
 
 **优先做逐帧构图检查。** 镜头作者写下哪段时间必须看见什么，程序找出最容易出画的帧，ThreeRT 把这些帧渲出来供人判断。已有的六帧接触表继续看节奏。首个外部模型接入前，再把文件内容纳入版本校验。
 
-本次在《归港》两个历史版本和一个临时 GLB 转台上做了验证。下文的工作流是设计建议，仓库现有渲染、审批和打包行为保持不变。
+调研时在《归港》两个历史版本和一个临时 GLB 转台上做了验证。后续已将[逐帧构图检查](../README.md#逐帧构图检查)接入渲染和审片室，见[三个镜头的实测](validation.md#逐帧构图检查)。下文保留原实验方法，外部资产管理仍是建议。
 
 ## 原帖里值得借鉴的分工
 
@@ -50,7 +50,7 @@ node docs/harbor-framing.mjs
 
 本次核对了两版试片 `draft-7c234c7c90ec` 和 `draft-abdb7cc89d32` 共 192 张原生 PNG 的文件及像素哈希，完整解码了两条视频，并抽看原图。脚本只复算几何，依赖这两次提交的固定对象顺序。水下顶点也会计入，数值不能当成可见像素数。遮挡、玻璃反光、穿插与有意出画留给原生图和连续播放判断。
 
-用现有命令复看修订版的三处最小边距。它们和接触表共用同一版本下的帧缓存，接着做 movie 时可以复用。
+当前版本运行 `node render.mjs harbor draft framing` 会自动选出下面三帧。`board` 也会补齐这些帧，接着做 movie 时可以复用。
 
 ```sh
 node render.mjs harbor draft board
@@ -83,6 +83,6 @@ node render.mjs harbor draft 82    # 尾迹
 
 ## 建议下一轮怎么做
 
-- **《归港》先做。** 在镜头构建时保留船身、尾迹和塔尖的明确引用，按时段声明要检查哪条边。另列“帧号、对象、原因、边距”，复用单帧渲染和同帧链接。保留原接触表，不自动修改相机或通过版本。验收用上面两版数据，要求能复现第 38 帧裁切并指出修订版第 82 帧的最小余量。
+- **《归港》已经复验。** 检查器复现了原版第 38 帧裁切和修订版第 82 帧的最小余量。原接触表和人工审批保留。
 - **《对焦》和《山线》按问题取样。** [镜筒](../shots/camera.ts#L30-L38)从第 24 帧开始变化，第 72 帧到位。锁住姿态分别看模型角度和每盏灯的作用。[列车](../shots/valley.ts)在同一时刻做[等主体大小的焦距对比](https://github.com/scenario-labs/skills/blob/ba5474f9524b504f77834029e88bc6eac863325d/skills/dcc/blender/scenario-blender-previs-storyboard/scripts/bx_previs.py#L681-L706)，用原生图比较车顶、山线和桥拱的层次。
 - **按需开放资产入口。** 程序化模型继续直接复用。需要复杂造型时再接 Blender 或生成服务。角色动作可从[按片段和时间设置姿态](https://github.com/meshy-dev/ThreeRT/blob/f485f971fdc03e4c4f58a160d62e9bf8b822df31/scenes/mannequin.ts#L36-L42)开始试验，另验根运动、足底接触和跳帧。[视频动捕](https://github.com/scenario-labs/skills/blob/ba5474f9524b504f77834029e88bc6eac863325d/skills/scenario-video-to-motion/SKILL.md#L9-L16)和[高斯泼溅场景](https://github.com/scenario-labs/skills/blob/ba5474f9524b504f77834029e88bc6eac863325d/skills/scenario-3d-worlds/SKILL.md#L9-L19)有独立的骨架或数据格式要求，暂不纳入默认流程。
